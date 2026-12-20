@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodenceLock Lite</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="topbar">
+      <!-- <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h4l3-9 5 18 3-9h5"/>
+          </svg>
+        </div> -->
+        <div>
+          <div class="brand-title"><b>KEYSTROKE BIOMETRICS </b></div>
+          <div class="brand-sub">Behavioral Cadence &amp; Digraph Timing Authenticator</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div id="globalStatusPill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="globalStatusText">UNENROLLED</span>
+        </div>
+        <button id="resetProfileBtn" class="btn btn-danger btn-sm hidden" type="button">
+          Reset / Re-enroll
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main-grid">
+      <!-- LEFT COLUMN: ENROLLMENT / VERIFICATION TERMINAL -->
+      <section id="authPanel" class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span id="phaseIcon">&#9672;</span>
+            <span id="phaseHeading">PHASE 1 // PASSPHRASE SETUP</span>
+          </div>
+          <span id="phaseStepBadge" class="status-pill" style="padding:3px 9px;font-size:0.7rem;">SETUP</span>
+        </div>
+
+        <!-- VIEW A: PASSPHRASE SETUP -->
+        <div id="setupView" style="display:flex;flex-direction:column;gap:16px;">
+          <p style="font-size:0.86rem;color:var(--text-secondary);">
+            Choose a passphrase (minimum 6 characters). You will type it <strong>3 times</strong> to build your unique dwell &amp; flight timing signature.
+          </p>
+
+          <div>
+            <div class="field-label">
+              <span>Target Passphrase</span>
+              <span id="setupCharCount">0 chars</span>
+            </div>
+            <div class="input-wrap">
+              <input
+                id="setupPassphraseInput"
+                class="terminal-input"
+                type="text"
+                placeholder="e.g. kinetic-pulse-42"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="toggleSetupVis" class="eye-btn" type="button" title="Toggle visibility" aria-label="Toggle visibility">
+                &#128065;
+              </button>
+            </div>
+            <div class="chip-row">
+              <button class="chip" type="button" data-fill="kinetic-pulse-42">kinetic-pulse-42</button>
+              <button class="chip" type="button" data-fill="velvet-cipher-09">velvet-cipher-09</button>
+              <button class="chip" type="button" data-fill="neural-cadence">neural-cadence</button>
+            </div>
+          </div>
+
+          <div id="setupNotice" class="inline-notice warn"></div>
+
+          <button id="lockPassphraseBtn" class="btn btn-primary" type="button">
+            Lock Passphrase &amp; Begin Enrollment &rarr;
+          </button>
+        </div>
+
+        <!-- VIEW B: ENROLLMENT CAPTURE (5 SAMPLES) -->
+        <div id="enrollView" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-family:var(--font-mono);font-size:0.8rem;color:var(--text-secondary);">
+              ENROLLMENT PROGRESS
+            </span>
+            <span id="enrollProgressLabel" style="font-family:var(--font-mono);font-size:0.82rem;font-weight:700;color:var(--accent-cyan);">
+              Sample 1 of 5
+            </span>
+          </div>
+
+          <div id="enrollStepBars" class="step-dots">
+            <div class="step-bar active"></div>
+            <div class="step-bar"></div>
+            <div class="step-bar"></div>
+            <div class="step-bar"></div>
+            <div class="step-bar"></div>
+          </div>
+
+          <div>
+            <div class="field-label">
+              <span>Type Passphrase Naturally</span>
+              <span style="color:var(--accent-cyan);">Auto-captures on finish</span>
+            </div>
+            <div id="enrollCharStrip" class="char-strip" aria-hidden="true"></div>
+          </div>
+
+          <div class="input-wrap">
+            <input
+              id="enrollTypingInput"
+              class="terminal-input"
+              type="text"
+              placeholder="Type your passphrase..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="toggleEnrollVis" class="eye-btn" type="button" title="Toggle visibility" aria-label="Toggle visibility">
+              &#128065;
+            </button>
+          </div>
+
+          <div id="enrollNotice" class="inline-notice warn"></div>
+
+          <!-- Live last-sample feedback -->
+          <div id="enrollFeedbackCard" class="metric-card" style="background:rgba(34,211,238,0.05);border-color:rgba(34,211,238,0.2);">
+            <div class="metric-label">Last Sample Telemetry</div>
+            <div id="enrollFeedbackText" style="font-family:var(--font-mono);font-size:0.8rem;color:var(--text-secondary);margin-top:4px;">
+              Awaiting Sample 1... Type at your natural, comfortable rhythm.
+            </div>
+          </div>
+
+          <button id="cancelEnrollBtn" class="btn btn-sm" type="button" style="align-self:flex-start;">
+            &larr; Change Passphrase
+          </button>
+        </div>
+
+        <!-- VIEW C: VERIFICATION PHASE -->
+        <div id="verifyView" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <!-- Outcome Banner -->
+          <div id="outcomeBanner" class="outcome-banner">
+            <div class="outcome-title">
+              <span id="outcomeTitleText">AWAITING AUTHENTICATION</span>
+              <span id="outcomeScoreTag" style="font-size:0.82rem;">--%</span>
+            </div>
+            <div id="outcomeDescText" class="outcome-desc">
+              Type your enrolled passphrase and press Enter to verify both text and biometric rhythm.
+            </div>
+          </div>
+
+          <div>
+            <div class="field-label">
+              <span>Authentication Input</span>
+              <span id="enrolledHint" style="color:var(--text-muted);"></span>
+            </div>
+            <div class="input-wrap">
+              <input
+                id="verifyTypingInput"
+                class="terminal-input"
+                type="password"
+                placeholder="Type passphrase &amp; press Enter..."
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="toggleVerifyVis" class="eye-btn" type="button" title="Toggle visibility" aria-label="Toggle visibility">
+                &#128065;
+              </button>
+            </div>
+          </div>
+
+          <div id="verifyNotice" class="inline-notice warn"></div>
+
+          <button id="verifySubmitBtn" class="btn btn-primary" type="button">
+            Authenticate Biometric Signature
+          </button>
+
+          <!-- Security Sensitivity Control -->
+          <div class="sensitivity-box">
+            <div class="field-label" style="margin-bottom:0;">
+              <span>Security Sensitivity Threshold</span>
+              <span id="thresholdValueLabel" style="color:var(--accent-cyan);font-weight:700;">70%</span>
+            </div>
+            <div class="preset-group">
+              <button class="preset-btn" type="button" data-threshold="55">Relaxed (55%)</button>
+              <button class="preset-btn active" type="button" data-threshold="70">Balanced (70%)</button>
+              <button class="preset-btn" type="button" data-threshold="82">Strict (82%)</button>
+            </div>
+            <input id="thresholdSlider" type="range" min="40" max="92" value="70" />
+            <div style="font-size:0.72rem;color:var(--text-muted);font-family:var(--font-mono);">
+              Try typing the exact passphrase slower, faster, or with one finger to trigger IMPOSTOR DETECTED.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: TELEMETRY, CANVAS CHART & HISTORY -->
+      <section style="display:flex;flex-direction:column;gap:20px;">
+        <!-- Key Telemetry Metrics -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Match Confidence</span>
+            <span id="metricConfidence" class="metric-value cyan">--%</span>
+            <span id="metricConfidenceSub" class="metric-sub">Threshold: 70%</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Avg Dwell Time</span>
+            <span id="metricDwell" class="metric-value">-- ms</span>
+            <span id="metricDwellSub" class="metric-sub">Baseline: -- ms</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Avg Flight Time</span>
+            <span id="metricFlight" class="metric-value">-- ms</span>
+            <span id="metricFlightSub" class="metric-sub">Baseline: -- ms</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Typing Cadence</span>
+            <span id="metricWpm" class="metric-value">-- WPM</span>
+            <span id="metricWpmSub" class="metric-sub">Baseline: -- WPM</span>
+          </div>
+        </div>
+
+        <!-- Rhythm Signature Canvas Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span>&#9673;</span>
+              <span>BIOMETRIC RHYTHM SIGNATURE</span>
+            </div>
+            <div class="tab-group" role="tablist">
+              <button class="tab-btn active" type="button" data-chart-mode="dwell">Dwell (Hold)</button>
+              <button class="tab-btn" type="button" data-chart-mode="flight">Flight (Latency)</button>
+            </div>
+          </div>
+
+          <div class="chart-toolbar">
+            <div class="legend">
+              <span class="legend-item">
+                <span class="legend-swatch" style="background:rgba(34,211,238,0.22);border:1px solid #22d3ee;"></span>
+                Enrolled Baseline (&plusmn;1.5&sigma;)
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" id="attemptLegendSwatch" style="background:#10b981;"></span>
+                <span id="attemptLegendLabel">Latest Attempt</span>
+              </span>
+            </div>
+            <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">
+              Hover / tap nodes for exact ms
+            </span>
+          </div>
+
+          <div class="canvas-container" id="canvasContainer">
+            <canvas id="rhythmCanvas"></canvas>
+            <div id="canvasTooltip" class="canvas-tooltip"></div>
+          </div>
+        </div>
+
+        <!-- Attempt History Log -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span>&#9776;</span>
+              <span>VERIFICATION TELEMETRY LOG</span>
+            </div>
+            <button id="clearHistoryBtn" class="btn btn-sm" type="button">Clear Log</button>
+          </div>
+          <div id="historyList" class="history-list">
+            <div class="empty-state">No verification attempts recorded yet.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="script.js"></script>
+
+</body>
+</html>
